@@ -1,0 +1,814 @@
+<title>Task Breakdown & Estimate — workflow-service</title>
+<style>
+  :root {
+    --paper: #F1F3EF;
+    --paper-raised: #FFFFFF;
+    --ink: #161B22;
+    --ink-soft: #4A5259;
+    --line: #D8DED5;
+    --accent: #0F7C82;
+    --accent-ink: #0B5C61;
+    --accent-soft: #DCEEEC;
+    --good: #3E8E5B;
+    --warn: #A9691F;
+    --warn-soft: #F3E6D3;
+    --critical: #B8483C;
+    --shadow: 0 1px 0 rgba(22,27,34,0.04);
+    color-scheme: light dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #12161B;
+      --paper-raised: #181D24;
+      --ink: #E8ECE9;
+      --ink-soft: #9AA6A0;
+      --line: #2A3138;
+      --accent: #4FCFC6;
+      --accent-ink: #7FE0D8;
+      --accent-soft: #1B3235;
+      --good: #6FBF8B;
+      --warn: #D69A55;
+      --warn-soft: #2E2618;
+      --critical: #D98479;
+      --shadow: 0 1px 0 rgba(0,0,0,0.3);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #12161B;
+    --paper-raised: #181D24;
+    --ink: #E8ECE9;
+    --ink-soft: #9AA6A0;
+    --line: #2A3138;
+    --accent: #4FCFC6;
+    --accent-ink: #7FE0D8;
+    --accent-soft: #1B3235;
+    --good: #6FBF8B;
+    --warn: #D69A55;
+    --warn-soft: #2E2618;
+    --critical: #D98479;
+    --shadow: 0 1px 0 rgba(0,0,0,0.3);
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --paper: #F1F3EF;
+    --paper-raised: #FFFFFF;
+    --ink: #161B22;
+    --ink-soft: #4A5259;
+    --line: #D8DED5;
+    --accent: #0F7C82;
+    --accent-ink: #0B5C61;
+    --accent-soft: #DCEEEC;
+    --good: #3E8E5B;
+    --warn: #A9691F;
+    --warn-soft: #F3E6D3;
+    --critical: #B8483C;
+    --shadow: 0 1px 0 rgba(22,27,34,0.04);
+    color-scheme: light;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, .mono, .num, .feature-index, .stat-value, .chip {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .doc { max-width: 880px; margin: 0 auto; padding: 4.5rem 1.5rem 6rem; }
+
+  .eyebrow {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    margin: 0 0 0.9rem;
+  }
+  h1 {
+    font-size: clamp(1.9rem, 4vw, 2.6rem);
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    margin: 0 0 1.1rem;
+    text-wrap: balance;
+    max-width: 20ch;
+  }
+  .lede {
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+    max-width: 62ch;
+    margin: 0;
+  }
+  .lede cite { font-style: normal; color: var(--ink); border-bottom: 1px solid var(--line); }
+
+  .stat-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    margin: 2.75rem 0 1.1rem;
+  }
+  .stat {
+    background: var(--paper-raised);
+    padding: 1.1rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .stat-value { font-size: 1.65rem; font-weight: 600; color: var(--ink); transition: color 0.15s ease; }
+  .stat-value .stat-unit { font-size: 0.95rem; color: var(--ink-soft); margin-left: 0.2em; }
+  .stat-label { font-size: 0.78rem; color: var(--ink-soft); }
+  .stat--flag.is-active .stat-value { color: var(--warn); }
+
+  .assumptions {
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+    border-left: 2px solid var(--line);
+    padding-left: 0.9rem;
+    margin: 0 0 1.4rem;
+    max-width: 68ch;
+  }
+  .assumptions strong { color: var(--ink); }
+
+  .edit-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin: 0 0 2.6rem;
+    padding: 0.75rem 1rem;
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+  }
+  .edit-hint { font-size: 0.82rem; color: var(--ink-soft); max-width: 46ch; }
+  .edit-hint strong { color: var(--ink); }
+  .reset-btn {
+    font: inherit;
+    font-size: 0.8rem;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    padding: 0.45rem 0.85rem;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .reset-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
+
+  .sticky-total {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    background: color-mix(in srgb, var(--paper) 92%, transparent);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--line);
+    padding: 0.6rem 1.5rem;
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+    margin: 0 -1.5rem 0;
+  }
+  .sticky-total.is-visible { opacity: 1; }
+  .sticky-total strong { color: var(--ink); font-family: ui-monospace, "SF Mono", monospace; font-size: 0.95rem; }
+
+  .features { margin-top: 1rem; }
+
+  .feature {
+    padding: 2.6rem 0;
+    border-top: 1px solid var(--line);
+  }
+  .feature:first-child { border-top: 1px solid var(--line); }
+
+  .feature-head {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+  }
+  .feature-index {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    padding-top: 0.3rem;
+  }
+  .feature-title-group h2 {
+    font-size: 1.28rem;
+    margin: 0 0 0.3rem;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+  .feature-source {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+  .feature-total {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--accent-ink);
+    white-space: nowrap;
+    padding-top: 0.15rem;
+  }
+  .feature-total small { font-size: 0.68rem; color: var(--ink-soft); margin-left: 0.2em; font-weight: 500; }
+
+  .feature-bar-track {
+    height: 3px;
+    background: var(--line);
+    margin-bottom: 1.4rem;
+    overflow: hidden;
+  }
+  .feature-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    width: var(--pct);
+    transition: width 0.2s ease;
+  }
+
+  .brief {
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+    font-style: italic;
+    border-left: 2px solid var(--line);
+    margin: 0 0 1.3rem;
+    padding: 0.1rem 0 0.1rem 1rem;
+    max-width: 68ch;
+  }
+  .brief p { margin: 0 0 0.5rem; }
+  .brief p:last-child { margin-bottom: 0; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  thead th {
+    text-align: left;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    font-weight: 600;
+    padding: 0 0.6rem 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  thead th.num { text-align: right; }
+  tbody td {
+    padding: 0.65rem 0.6rem 0.65rem 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tbody tr:last-child td { border-bottom: 1px solid var(--line); }
+  td.task { max-width: 34ch; }
+  td.refs { color: var(--ink-soft); }
+  .chip {
+    display: inline-block;
+    font-size: 0.76rem;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    margin: 0.1rem 0.25rem 0.1rem 0;
+    line-height: 1.5;
+  }
+  td.num {
+    text-align: right;
+    white-space: nowrap;
+    font-size: 0.92rem;
+    position: relative;
+  }
+  .est-bar {
+    display: inline-block;
+    width: 2.6rem;
+    height: 5px;
+    background: var(--line);
+    margin-right: 0.55rem;
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
+  }
+  .est-bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    width: var(--w);
+    transition: width 0.15s ease;
+  }
+  .est-input {
+    width: 3.2rem;
+    text-align: right;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    padding: 0.15rem 0.3rem;
+    border-radius: 3px;
+  }
+  .est-input:hover { background: var(--accent-soft); }
+  .est-input:focus { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: 1px; }
+  .est-input::-webkit-outer-spin-button,
+  .est-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .est-input[type="number"] { -moz-appearance: textfield; }
+
+  tfoot td {
+    padding-top: 0.75rem;
+    font-weight: 600;
+    border-bottom: none;
+  }
+  tfoot td.num { color: var(--accent-ink); font-size: 1rem; }
+
+  .callout {
+    margin-top: 1.2rem;
+    padding: 0.7rem 1rem;
+    background: var(--warn-soft);
+    border-left: 2px solid var(--warn);
+    font-size: 0.87rem;
+    color: var(--ink);
+    max-width: 68ch;
+  }
+  .callout .callout-label {
+    display: block;
+    font-family: ui-monospace, "SF Mono", monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--warn);
+    margin-bottom: 0.3rem;
+  }
+  .callout--info { background: var(--accent-soft); border-left-color: var(--accent); }
+  .callout--info .callout-label { color: var(--accent-ink); }
+
+  .doc-foot {
+    margin-top: 3rem;
+    padding-top: 2.2rem;
+    border-top: 2px solid var(--ink);
+  }
+  .doc-foot h2 { font-size: 1.1rem; margin: 0 0 1.2rem; }
+  .total-grid {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.55rem 1.5rem;
+    max-width: 46ch;
+    font-size: 0.94rem;
+  }
+  .total-grid .tg-label { color: var(--ink-soft); }
+  .total-grid .tg-value { text-align: right; }
+  .total-grid .tg-total {
+    border-top: 1px solid var(--line);
+    margin-top: 0.4rem;
+    padding-top: 0.55rem;
+    font-weight: 600;
+    font-size: 1.05rem;
+    color: var(--accent-ink);
+  }
+  .doc-foot .notes {
+    margin-top: 1.6rem;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    max-width: 68ch;
+  }
+  .doc-foot .notes li { margin-bottom: 0.4rem; }
+  .doc-foot .notes ul { padding-left: 1.1rem; }
+
+  @media (max-width: 620px) {
+    .stat-strip { grid-template-columns: repeat(2, 1fr); }
+    .feature-head { grid-template-columns: 1fr; }
+    .feature-total { text-align: left; }
+    td.task { max-width: none; }
+    .edit-toolbar { flex-direction: column; align-items: flex-start; }
+  }
+
+  a { color: var(--accent-ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    .sticky-total, .feature-bar-fill, .est-bar span { transition: none; }
+  }
+</style>
+
+<div class="doc">
+  <header>
+    <p class="eyebrow">workflow-service · yêu cầu cải tiến</p>
+    <h1>Bóc task &amp; estimate theo 8 tính năng</h1>
+    <p class="lede">Đối chiếu từng mục trong <cite>Untitled document.docx</cite> với kiến trúc thật của repo (FastAPI · SpiffWorkflow · MongoDB · Redis · RabbitMQ/Taskiq) để ra task cụ thể, gắn đúng file/module, kèm estimate theo man-day.</p>
+  </header>
+
+  <section class="stat-strip" aria-label="Tổng quan">
+    <div class="stat">
+      <span class="stat-value"><span id="statTotalNum">39.5</span><span class="stat-unit">MD</span></span>
+      <span class="stat-label">Tổng estimate</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">08</span>
+      <span class="stat-label">Tính năng</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">39</span>
+      <span class="stat-label">Task backend</span>
+    </div>
+    <div class="stat stat--flag" id="statChangedCard">
+      <span class="stat-value"><span id="statChangedNum">0</span></span>
+      <span class="stat-label">Đã chỉnh sửa</span>
+    </div>
+  </section>
+
+  <p class="assumptions">Đơn vị <strong>MD (man-day, 1 MD = 8h)</strong>, ước tính cho 1 backend dev mid-level đã quen codebase — chưa gồm buffer review/deploy. Phần cần UI (nút retry, màn hình cấu hình) chỉ tính API backend, vì FE nằm ở repo khác. Độ dài thanh trong cột estimate thể hiện tỷ trọng effort trên một thang cố định.</p>
+
+  <div class="edit-toolbar">
+    <span class="edit-hint"><strong>Số MD có thể sửa trực tiếp</strong> — click vào số, gõ giá trị mới, mọi tổng (subtotal, tổng cuối, thanh tỷ trọng) tự cập nhật và được lưu lại trong trình duyệt này.</span>
+    <button type="button" id="resetEstimates" class="reset-btn">Đặt lại estimate gốc</button>
+  </div>
+
+  <div class="sticky-total" id="stickyTotal"><span>workflow-service — bóc task &amp; estimate</span><span>Tổng <strong id="stickyTotalValue">39.5 MD</strong></span></div>
+
+  <main class="features">
+
+    <article class="feature" id="f1">
+      <div class="feature-head">
+        <span class="feature-index mono">01</span>
+        <div class="feature-title-group">
+          <h2>Giám sát ngưỡng log &amp; loadtest</h2>
+          <p class="feature-source">Số lượng log, ngưỡng log của các đơn vị đẩy vào và request tới EM</p>
+        </div>
+        <span class="feature-total" id="ftotal-f1"><span class="ftotal-num">5.5</span><small>MD</small></span>
+      </div>
+      <div class="feature-bar-track"><div class="feature-bar-fill" id="fbar-f1" style="--pct:68.8%"></div></div>
+      <blockquote class="brief">
+        <p>Kiểm soát log đang nhận và xử lý theo ngưỡng, đảm bảo hệ thống không quá tải — lấy số lượng log phát sinh tại một thời điểm (1000 logs/x phút) + 10% để loadtest, đồng thời thông báo cho user/group qua fchat khi chạm ngưỡng.</p>
+      </blockquote>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <tbody>
+            <tr><td class="task">Thiết kế cơ chế đếm sliding-window qua Redis cho khối lượng log/alert đến</td><td class="refs"><span class="chip">connections/redis_pool_client.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Implement counter tại điểm nhận alert, gắn TTL sliding-window</td><td class="refs"><span class="chip">api/workflow/workflow_rest_webhook.py</span><span class="chip">consumers/handlers/em_log_report.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Cấu hình ngưỡng (baseline + 10%) theo từng đơn vị/servicename</td><td class="refs"><span class="chip">api/config/config_registry.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Detect vượt ngưỡng + gửi cảnh báo fchat cho user/group</td><td class="refs"><span class="chip">core/connectors/fchat_connectort.py</span><span class="chip">models/log_send_mail.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Script loadtest mô phỏng 1000 logs/x phút + 10% burst vào webhook</td><td class="refs"><span class="chip">api/workflow/workflow_rest_webhook.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Unit/integration test cho counter, ngưỡng và cảnh báo</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f1">5.5</td></tr></tfoot>
+        </table>
+      </div>
+    </article>
+
+    <article class="feature" id="f2">
+      <div class="feature-head">
+        <span class="feature-index mono">02</span>
+        <div class="feature-title-group">
+          <h2>Config bypass autoticket theo servicename/hostname/keyword</h2>
+          <p class="feature-source">Kiểm soát log đã cấu hình autoticket hay chưa — rủi ro: miss giám sát, không tạo được autoticket</p>
+        </div>
+        <span class="feature-total" id="ftotal-f2"><span class="ftotal-num">5.5</span><small>MD</small></span>
+      </div>
+      <div class="feature-bar-track"><div class="feature-bar-fill" id="fbar-f2" style="--pct:68.8%"></div></div>
+      <blockquote class="brief">
+        <p>Màn hình cấu hình servicename, hostname, keyword để bypass, có audit theo user thêm/sửa/xóa. Khi alert bắn vào qua API, hệ thống check điều kiện bypass — nếu thỏa mãn thì noti cho user/group qua fchat.</p>
+      </blockquote>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <tbody>
+            <tr><td class="task">Model <code>AlertBypassRule</code> (servicename/hostname/keyword) + audit đầy đủ kể cả xoá</td><td class="refs"><span class="chip">models/base_db_model.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Đăng ký config_type mới, expose CRUD qua endpoint sẵn có</td><td class="refs"><span class="chip">api/config/config_registry.py</span><span class="chip">config_types.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Bổ sung soft-delete + <code>deleted_by</code>/<code>deleted_at</code> (hiện là hard-delete, chưa có audit xoá)</td><td class="refs"><span class="chip">api/config/crud_handler.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Logic check bypass khi alert vào, khớp theo servicename/hostname/keyword</td><td class="refs"><span class="chip">api/workflow/workflow_rest_webhook.py</span></td><td class="num"><span class="est-bar"><span style="--w:50%"></span></span><input type="number" class="est-input" value="1.5" data-default="1.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Gửi noti fchat cho user/group khi match bypass</td><td class="refs"><span class="chip">core/connectors/fchat_connectort.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Test CRUD, audit trail và các edge case matching</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f2">5.5</td></tr></tfoot>
+        </table>
+      </div>
+    </article>
+
+    <article class="feature" id="f3">
+      <div class="feature-head">
+        <span class="feature-index mono">03</span>
+        <div class="feature-title-group">
+          <h2>Kiểm tra mapping DMSC theo lịch đồng bộ</h2>
+          <p class="feature-source">Log đã cấu hình autoticket có map được DMSC hay không — rủi ro: không tạo được autoticket</p>
+        </div>
+        <span class="feature-total" id="ftotal-f3"><span class="ftotal-num">5</span><small>MD</small></span>
+      </div>
+      <div class="feature-bar-track"><div class="feature-bar-fill" id="fbar-f3" style="--pct:62.5%"></div></div>
+      <blockquote class="brief">
+        <p>Thêm config lịch đồng bộ để compare data — khi đến lịch, thực hiện compare, lưu kết quả, và gửi noti qua fchat cho user/group.</p>
+      </blockquote>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <tbody>
+            <tr><td class="task">Thêm config lịch "compare DMSC mapping" (cron/interval, giống ticket-sync)</td><td class="refs"><span class="chip">tasks/schedules.py</span><span class="chip">services/schedule_sync_service.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Logic compare: servicename/hostname của alert có map được bảng reference đã sync DMSC không</td><td class="refs"><span class="chip">workflow/sync_data_service/collect_data/collect_data_ticket.py</span></td><td class="num"><span class="est-bar"><span style="--w:50%"></span></span><input type="number" class="est-input" value="1.5" data-default="1.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Lưu kết quả compare/diff mỗi lần chạy lịch</td><td class="refs"><span class="chip">models/sync_log_model.py</span> <span style="color:var(--ink-soft)">(model mới, theo pattern)</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Noti fchat khi phát hiện mismatch</td><td class="refs"><span class="chip">core/connectors/fchat_connectort.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Test luồng compare + noti</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f3">5</td></tr></tfoot>
+        </table>
+      </div>
+    </article>
+
+    <article class="feature" id="f4">
+      <div class="feature-head">
+        <span class="feature-index mono">04</span>
+        <div class="feature-title-group">
+          <h2>Xử lý lỗi tạo ticket: noti &amp; retry</h2>
+          <p class="feature-source">Đích cuối cùng là có tạo được SC hay không — rủi ro: không tạo được autoticket</p>
+        </div>
+        <span class="feature-total" id="ftotal-f4"><span class="ftotal-num">7</span><small>MD</small></span>
+      </div>
+      <div class="feature-bar-track"><div class="feature-bar-fill" id="fbar-f4" style="--pct:87.5%"></div></div>
+      <blockquote class="brief">
+        <p>Sau lỗi từ node tạo ticket (lỗi không xác định hoặc server lỗi từ hệ thống ticket): noti user/group, thêm nút retry trên BPMN để chạy lại workflow, và tự động retry sau các lỗi không xác định/server.</p>
+      </blockquote>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <tbody>
+            <tr><td class="task">Noti fchat khi tạo ticket lỗi unknown / ISC service-unavailable (alert_code 536/537)</td><td class="refs"><span class="chip">workflow/task_handlers/ticket_create_v2.py</span><span class="chip">ticket_create_v3.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">API retry task/node: <code>POST /instance/{id}/tasks/{task_id}/retry</code></td><td class="refs"><span class="chip">workflow/workflow_mixins/runner.py</span></td><td class="num"><span class="est-bar"><span style="--w:66.7%"></span></span><input type="number" class="est-input" value="2" data-default="2" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Reset state task + rerun qua TaskHandlerManager, lưu attempt mới</td><td class="refs"><span class="chip">models/workflow_task_instance.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Auto-retry có giới hạn ở tầng workflow-runner cho lỗi unknown/server (khác retry HTTP đã có sẵn)</td><td class="refs"><span class="chip">workflow/workflow_mixins/runner.py</span></td><td class="num"><span class="est-bar"><span style="--w:50%"></span></span><input type="number" class="est-input" value="1.5" data-default="1.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Test giả lập lỗi + idempotency khi retry nhiều lần</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:50%"></span></span><input type="number" class="est-input" value="1.5" data-default="1.5" step="0.5" min="0"></td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f4">7</td></tr></tfoot>
+        </table>
+      </div>
+      <div class="callout"><span class="callout-label">Ngoài phạm vi</span>Nút "Retry" hiển thị trên UI BPMN thuộc repo frontend riêng — bảng trên chỉ tính API backend mà FE sẽ gọi.</div>
+    </article>
+
+    <article class="feature" id="f5">
+      <div class="feature-head">
+        <span class="feature-index mono">05</span>
+        <div class="feature-title-group">
+          <h2>Hiển thị kết quả node chập chờn khi test workflow</h2>
+          <p class="feature-source">Tính năng chưa đảm bảo — chạy workflow test chập chờn lúc hiển thị kết quả từng node</p>
+        </div>
+        <span class="feature-total" id="ftotal-f5"><span class="ftotal-num">5.5</span><small>MD</small></span>
+      </div>
+      <div class="feature-bar-track"><div class="feature-bar-fill" id="fbar-f5" style="--pct:68.8%"></div></div>
+      <blockquote class="brief">
+        <p>Thêm redis sub trên workflow để xử lý luôn, thay vì đi qua trực tiếp websocket service.</p>
+      </blockquote>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <tbody>
+            <tr><td class="task">Thiết kế channel/contract pub-sub nội bộ cho luồng test node (tách riêng khỏi contract với ws_service để không phá vỡ hợp đồng hiện có)</td><td class="refs"><span class="chip">consts/pubsub.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Implement Redis subscribe listener chạy nền trong workflow-service (asyncio task, khởi động qua startup hook)</td><td class="refs"><span class="chip">events/fastapi_events/</span><span class="chip">connections/redis_pool_client.py</span></td><td class="num"><span class="est-bar"><span style="--w:66.7%"></span></span><input type="number" class="est-input" value="2" data-default="2" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Nối luồng node-test/execute-test để nhận &amp; trả kết quả qua subscribe nội bộ, bỏ phụ thuộc round-trip qua ws_service</td><td class="refs"><span class="chip">api/workflow/node_test.py</span><span class="chip">workflow/workflow_mixins/runner.py</span></td><td class="num"><span class="est-bar"><span style="--w:50%"></span></span><input type="number" class="est-input" value="1.5" data-default="1.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Test hồi quy hiển thị kết quả từng node khi chạy test workflow</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f5">5.5</td></tr></tfoot>
+        </table>
+      </div>
+      <div class="callout callout--info"><span class="callout-label">Hướng đã chốt</span>Pub/sub (publish + subscribe) triển khai toàn bộ trong <code>workflow-service</code> — service tự lắng nghe channel trạng thái node/task và xử lý trực tiếp cho luồng test, không còn phụ thuộc round-trip qua <code>ws_service</code> riêng.</div>
+    </article>
+
+    <article class="feature" id="f6">
+      <div class="feature-head">
+        <span class="feature-index mono">06</span>
+        <div class="feature-title-group">
+          <h2>Chống spam active / rollback version</h2>
+          <p class="feature-source">Ngăn chặn user active version 2 lần liên tiếp &amp; chặn spam rollback config json</p>
+        </div>
+        <span class="feature-total" id="ftotal-f6"><span class="ftotal-num">4</span><small>MD</small></span>
+      </div>
+      <div class="feature-bar-track"><div class="feature-bar-fill" id="fbar-f6" style="--pct:50%"></div></div>
+      <blockquote class="brief">
+        <p>Thêm cơ chế ngăn chặn việc user active version 2 lần liên tiếp; thêm cơ chế chặn user spam việc rollback version config json.</p>
+      </blockquote>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <tbody>
+            <tr><td class="task">Redis lock quanh <code>active_snapshot()</code> để chặn double-activate (hiện có race check-then-act)</td><td class="refs"><span class="chip">api/config/snapshot_handler.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Áp dụng lock tương tự cho <code>toggle_version_active()</code> (hiện chưa có guard nào)</td><td class="refs"><span class="chip">api/workflow/workflow_definition_handler.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Cooldown/rate-limit cho hành động rollback theo user/tenant (Redis key + TTL)</td><td class="refs"><span class="chip">core/idempotency/workflow_idempotency_guard.py</span> <span style="color:var(--ink-soft)">(pattern)</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Test concurrent activate/rollback</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f6">4</td></tr></tfoot>
+        </table>
+      </div>
+    </article>
+
+    <article class="feature" id="f7">
+      <div class="feature-head">
+        <span class="feature-index mono">07</span>
+        <div class="feature-title-group">
+          <h2>Import config JSON: giá trị None</h2>
+          <p class="feature-source">Cấu hình config json</p>
+        </div>
+        <span class="feature-total" id="ftotal-f7"><span class="ftotal-num">1.5</span><small>MD</small></span>
+      </div>
+      <div class="feature-bar-track"><div class="feature-bar-fill" id="fbar-f7" style="--pct:18.8%"></div></div>
+      <blockquote class="brief">
+        <p>Thêm logic import: nếu user nhập giá trị là None thì mặc định lưu literal "None", thay vì không lưu giá trị nào như hiện tại.</p>
+      </blockquote>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <tbody>
+            <tr><td class="task">Convert <code>None</code> → chuỗi <code>"None"</code> thay vì raise <code>ValueError</code> khi validate</td><td class="refs"><span class="chip">schemas/config_schemas.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Điều chỉnh guard <code>None</code> khi update record cho khớp hành vi mới</td><td class="refs"><span class="chip">api/config/crud_handler.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Test import add/update với giá trị null</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f7">1.5</td></tr></tfoot>
+        </table>
+      </div>
+    </article>
+
+    <article class="feature" id="f8">
+      <div class="feature-head">
+        <span class="feature-index mono">08</span>
+        <div class="feature-title-group">
+          <h2>Tối ưu performance quản lý version</h2>
+          <p class="feature-source">Quản lý version</p>
+        </div>
+        <span class="feature-total" id="ftotal-f8"><span class="ftotal-num">5.5</span><small>MD</small></span>
+      </div>
+      <div class="feature-bar-track"><div class="feature-bar-fill" id="fbar-f8" style="--pct:68.8%"></div></div>
+      <blockquote class="brief">
+        <p>Tối ưu phần performance.</p>
+      </blockquote>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <tbody>
+            <tr><td class="task">Parallel hoá fetch toàn bộ config type (đang sequential), bỏ hardcoded limit 10.000</td><td class="refs"><span class="chip">snapshot_handler.py::_fetch_all_current_data</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Bulk <code>insert_many</code> khi rollback thay vì insert từng record trong loop</td><td class="refs"><span class="chip">snapshot_handler.py::rollback_to_snapshot</span></td><td class="num"><span class="est-bar"><span style="--w:50%"></span></span><input type="number" class="est-input" value="1.5" data-default="1.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task"><code>update_many</code> thay vì <code>.commit()</code> từng record khi active snapshot</td><td class="refs"><span class="chip">snapshot_handler.py::active_snapshot</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Fix cache invalidation — hiện có thể stale tối đa 5 phút, không invalidate cross-replica</td><td class="refs"><span class="chip">snapshot_handler.py::_invalidate_cache</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Fix bug search version bằng regex trên field kiểu Integer (không match)</td><td class="refs"><span class="chip">snapshot_handler.py::list_snapshots</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
+            <tr><td class="task">Benchmark trước/sau tối ưu</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
+          </tbody>
+          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f8">5.5</td></tr></tfoot>
+        </table>
+      </div>
+    </article>
+
+  </main>
+
+  <footer class="doc-foot">
+    <h2>Tổng cộng</h2>
+    <div class="total-grid">
+      <span class="tg-label">01 · Giám sát ngưỡng log &amp; loadtest</span><span class="tg-value" id="tg-f1">5.5 MD</span>
+      <span class="tg-label">02 · Config bypass autoticket</span><span class="tg-value" id="tg-f2">5.5 MD</span>
+      <span class="tg-label">03 · Mapping DMSC theo lịch đồng bộ</span><span class="tg-value" id="tg-f3">5 MD</span>
+      <span class="tg-label">04 · Xử lý lỗi tạo ticket + retry</span><span class="tg-value" id="tg-f4">7 MD</span>
+      <span class="tg-label">05 · Pub/sub nội bộ cho kết quả node test</span><span class="tg-value" id="tg-f5">5.5 MD</span>
+      <span class="tg-label">06 · Chống spam active/rollback</span><span class="tg-value" id="tg-f6">4 MD</span>
+      <span class="tg-label">07 · Import config JSON — giá trị None</span><span class="tg-value" id="tg-f7">1.5 MD</span>
+      <span class="tg-label">08 · Tối ưu performance version</span><span class="tg-value" id="tg-f8">5.5 MD</span>
+      <span class="tg-label tg-total">Tổng</span><span class="tg-value tg-total" id="tgTotalValue">39.5 MD</span>
+    </div>
+    <div class="notes">
+      <ul>
+        <li>~39.5 MD ≈ 8 tuần cho 1 dev backend làm liên tục theo estimate gốc; có thể rút ngắn nếu chia song song cho nhiều dev theo từng tính năng độc lập (01–03 và 06–08 không phụ thuộc lẫn nhau). Nếu bạn chỉnh số MD ở trên, hãy tự quy đổi lại theo workload thực tế của team.</li>
+        <li>Chưa gồm thời gian review code, deploy, và phối hợp với FE cho các phần cần UI (04).</li>
+        <li>Tính năng 05 đã chốt hướng: pub/sub thực hiện toàn bộ trong workflow-service, không phụ thuộc ws_service cho luồng test node.</li>
+      </ul>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var FEATURES = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'];
+  var ROW_BAR_MAX = 3;
+  var FEATURE_BAR_MAX = 8;
+  var STORAGE_KEY = 'wf-task-breakdown-v1';
+
+  function fmt(n) {
+    n = Math.round(n * 10) / 10;
+    return (n % 1 === 0) ? String(n) : n.toFixed(1);
+  }
+
+  function pct(v, max) {
+    var p = (v / max) * 100;
+    return Math.max(0, Math.min(100, p)).toFixed(1) + '%';
+  }
+
+  function recalcFeature(id) {
+    var article = document.getElementById(id);
+    if (!article) return 0;
+    var inputs = article.querySelectorAll('.est-input');
+    var sum = 0;
+    inputs.forEach(function (inp) {
+      var v = parseFloat(inp.value);
+      if (isNaN(v) || v < 0) v = 0;
+      sum += v;
+      var bar = inp.parentElement.querySelector('.est-bar span');
+      if (bar) bar.style.setProperty('--w', pct(v, ROW_BAR_MAX));
+    });
+    sum = Math.round(sum * 10) / 10;
+
+    var subtotalCell = document.getElementById('fsubtotal-' + id);
+    if (subtotalCell) subtotalCell.textContent = fmt(sum);
+
+    var totalNum = document.querySelector('#ftotal-' + id + ' .ftotal-num');
+    if (totalNum) totalNum.textContent = fmt(sum);
+
+    var bar = document.getElementById('fbar-' + id);
+    if (bar) bar.style.setProperty('--pct', pct(sum, FEATURE_BAR_MAX));
+
+    var tg = document.getElementById('tg-' + id);
+    if (tg) tg.textContent = fmt(sum) + ' MD';
+
+    return sum;
+  }
+
+  function countChanged() {
+    var n = 0;
+    document.querySelectorAll('.est-input').forEach(function (inp) {
+      var v = parseFloat(inp.value);
+      var d = parseFloat(inp.dataset.default);
+      if (isNaN(v)) v = 0;
+      if (Math.abs(v - d) > 0.001) n++;
+    });
+    return n;
+  }
+
+  function recalcAll() {
+    var total = 0;
+    FEATURES.forEach(function (id) { total += recalcFeature(id); });
+    total = Math.round(total * 10) / 10;
+
+    var statTotal = document.getElementById('statTotalNum');
+    if (statTotal) statTotal.textContent = fmt(total);
+
+    var stickyTotal = document.getElementById('stickyTotalValue');
+    if (stickyTotal) stickyTotal.textContent = fmt(total) + ' MD';
+
+    var tgTotal = document.getElementById('tgTotalValue');
+    if (tgTotal) tgTotal.textContent = fmt(total) + ' MD';
+
+    var changed = countChanged();
+    var changedNum = document.getElementById('statChangedNum');
+    if (changedNum) changedNum.textContent = String(changed);
+    var changedCard = document.getElementById('statChangedCard');
+    if (changedCard) changedCard.classList.toggle('is-active', changed > 0);
+
+    persist();
+  }
+
+  function persist() {
+    try {
+      var values = Array.prototype.map.call(document.querySelectorAll('.est-input'), function (inp) { return inp.value; });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+    } catch (e) { /* localStorage unavailable, skip persistence */ }
+  }
+
+  function restore() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var values = JSON.parse(raw);
+      var inputs = document.querySelectorAll('.est-input');
+      if (!Array.isArray(values) || values.length !== inputs.length) return;
+      inputs.forEach(function (inp, i) { inp.value = values[i]; });
+    } catch (e) { /* ignore malformed storage */ }
+  }
+
+  function resetDefaults() {
+    document.querySelectorAll('.est-input').forEach(function (inp) {
+      inp.value = inp.dataset.default;
+    });
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    recalcAll();
+  }
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('est-input')) recalcAll();
+  });
+
+  var resetBtn = document.getElementById('resetEstimates');
+  if (resetBtn) resetBtn.addEventListener('click', resetDefaults);
+
+  restore();
+  recalcAll();
+
+  var sticky = document.getElementById('stickyTotal');
+  var hero = document.querySelector('.stat-strip');
+  if (sticky && hero) {
+    var toggle = function () {
+      var rect = hero.getBoundingClientRect();
+      if (rect.bottom < 0) sticky.classList.add('is-visible');
+      else sticky.classList.remove('is-visible');
+    };
+    document.addEventListener('scroll', toggle, { passive: true });
+    toggle();
+  }
+})();
+</script>

@@ -321,6 +321,60 @@
   .est-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .est-input[type="number"] { -moz-appearance: textfield; }
 
+  .cell-edit {
+    outline: none;
+    min-height: 1.2em;
+    border-radius: 3px;
+    padding: 0.15rem 0.35rem;
+    margin: -0.15rem -0.35rem;
+  }
+  .cell-edit:hover { background: var(--accent-soft); }
+  .cell-edit:focus { background: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: 1px; }
+  .cell-edit:empty:before {
+    content: attr(data-placeholder);
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+  .refs-edit { font-size: 0.92em; color: var(--ink-soft); }
+
+  th.actions, td.row-actions { width: 2rem; text-align: center; padding-left: 0.4rem; padding-right: 0; }
+  .del-row-btn {
+    font: inherit;
+    font-size: 0.85rem;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--ink-soft);
+    cursor: pointer;
+    border-radius: 3px;
+    width: 1.7rem;
+    height: 1.7rem;
+    line-height: 1;
+    padding: 0;
+  }
+  .del-row-btn:hover {
+    border-color: var(--critical);
+    color: var(--critical);
+    background: color-mix(in srgb, var(--critical) 12%, transparent);
+  }
+
+  .add-task-row { margin: 0.7rem 0 0; }
+  .add-task-btn {
+    font: inherit;
+    font-size: 0.82rem;
+    background: transparent;
+    border: 1px dashed var(--line);
+    color: var(--ink-soft);
+    padding: 0.42rem 0.85rem;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .add-task-btn:hover {
+    border-color: var(--accent);
+    border-style: solid;
+    color: var(--accent-ink);
+    background: var(--accent-soft);
+  }
+
   tfoot td {
     padding-top: 0.75rem;
     font-weight: 600;
@@ -413,7 +467,7 @@
       <span class="stat-label">Tính năng</span>
     </div>
     <div class="stat">
-      <span class="stat-value">39</span>
+      <span class="stat-value" id="statTaskCount">39</span>
       <span class="stat-label">Task backend</span>
     </div>
     <div class="stat stat--flag" id="statChangedCard">
@@ -425,8 +479,8 @@
   <p class="assumptions">Đơn vị <strong>MD (man-day, 1 MD = 8h)</strong>, ước tính cho 1 backend dev mid-level đã quen codebase — chưa gồm buffer review/deploy. Phần cần UI (nút retry, màn hình cấu hình) chỉ tính API backend, vì FE nằm ở repo khác. Độ dài thanh trong cột estimate thể hiện tỷ trọng effort trên một thang cố định.</p>
 
   <div class="edit-toolbar">
-    <span class="edit-hint"><strong>Số MD có thể sửa trực tiếp</strong> — click vào số, gõ giá trị mới, mọi tổng (subtotal, tổng cuối, thanh tỷ trọng) tự cập nhật và được lưu lại trong trình duyệt này.</span>
-    <button type="button" id="resetEstimates" class="reset-btn">Đặt lại estimate gốc</button>
+    <span class="edit-hint"><strong>Có thể thêm / sửa / xóa task ngay trong bảng</strong> — click vào tên task hoặc số MD để sửa, dùng nút "+ Thêm task" để thêm task mới (luôn có ô MD để nhập estimate ngay), hoặc ✕ để xóa. Mọi tổng (subtotal, tổng cuối, thanh tỷ trọng) tự cập nhật và được lưu lại trong trình duyệt này.</span>
+    <button type="button" id="resetEstimates" class="reset-btn">Đặt lại bản gốc</button>
   </div>
 
   <div class="sticky-total" id="stickyTotal"><span>workflow-service — bóc task &amp; estimate</span><span>Tổng <strong id="stickyTotalValue">39.5 MD</strong></span></div>
@@ -448,7 +502,7 @@
       </blockquote>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th><th class="actions"></th></tr></thead>
           <tbody>
             <tr><td class="task">Thiết kế cơ chế đếm sliding-window qua Redis cho khối lượng log/alert đến</td><td class="refs"><span class="chip">connections/redis_pool_client.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
             <tr><td class="task">Implement counter tại điểm nhận alert, gắn TTL sliding-window</td><td class="refs"><span class="chip">api/workflow/workflow_rest_webhook.py</span><span class="chip">consumers/handlers/em_log_report.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
@@ -457,9 +511,10 @@
             <tr><td class="task">Script loadtest mô phỏng 1000 logs/x phút + 10% burst vào webhook</td><td class="refs"><span class="chip">api/workflow/workflow_rest_webhook.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
             <tr><td class="task">Unit/integration test cho counter, ngưỡng và cảnh báo</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
           </tbody>
-          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f1">5.5</td></tr></tfoot>
+          <tfoot><tr><td colspan="3">Subtotal</td><td class="num" id="fsubtotal-f1">5.5</td></tr></tfoot>
         </table>
       </div>
+      <div class="add-task-row"><button type="button" class="add-task-btn" data-feature="f1">+ Thêm task</button></div>
     </article>
 
     <article class="feature" id="f2">
@@ -477,7 +532,7 @@
       </blockquote>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th><th class="actions"></th></tr></thead>
           <tbody>
             <tr><td class="task">Model <code>AlertBypassRule</code> (servicename/hostname/keyword) + audit đầy đủ kể cả xoá</td><td class="refs"><span class="chip">models/base_db_model.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
             <tr><td class="task">Đăng ký config_type mới, expose CRUD qua endpoint sẵn có</td><td class="refs"><span class="chip">api/config/config_registry.py</span><span class="chip">config_types.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
@@ -486,9 +541,10 @@
             <tr><td class="task">Gửi noti fchat cho user/group khi match bypass</td><td class="refs"><span class="chip">core/connectors/fchat_connectort.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
             <tr><td class="task">Test CRUD, audit trail và các edge case matching</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
           </tbody>
-          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f2">5.5</td></tr></tfoot>
+          <tfoot><tr><td colspan="3">Subtotal</td><td class="num" id="fsubtotal-f2">5.5</td></tr></tfoot>
         </table>
       </div>
+      <div class="add-task-row"><button type="button" class="add-task-btn" data-feature="f2">+ Thêm task</button></div>
     </article>
 
     <article class="feature" id="f3">
@@ -506,7 +562,7 @@
       </blockquote>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th><th class="actions"></th></tr></thead>
           <tbody>
             <tr><td class="task">Thêm config lịch "compare DMSC mapping" (cron/interval, giống ticket-sync)</td><td class="refs"><span class="chip">tasks/schedules.py</span><span class="chip">services/schedule_sync_service.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
             <tr><td class="task">Logic compare: servicename/hostname của alert có map được bảng reference đã sync DMSC không</td><td class="refs"><span class="chip">workflow/sync_data_service/collect_data/collect_data_ticket.py</span></td><td class="num"><span class="est-bar"><span style="--w:50%"></span></span><input type="number" class="est-input" value="1.5" data-default="1.5" step="0.5" min="0"></td></tr>
@@ -514,9 +570,10 @@
             <tr><td class="task">Noti fchat khi phát hiện mismatch</td><td class="refs"><span class="chip">core/connectors/fchat_connectort.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
             <tr><td class="task">Test luồng compare + noti</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
           </tbody>
-          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f3">5</td></tr></tfoot>
+          <tfoot><tr><td colspan="3">Subtotal</td><td class="num" id="fsubtotal-f3">5</td></tr></tfoot>
         </table>
       </div>
+      <div class="add-task-row"><button type="button" class="add-task-btn" data-feature="f3">+ Thêm task</button></div>
     </article>
 
     <article class="feature" id="f4">
@@ -534,7 +591,7 @@
       </blockquote>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th><th class="actions"></th></tr></thead>
           <tbody>
             <tr><td class="task">Noti fchat khi tạo ticket lỗi unknown / ISC service-unavailable (alert_code 536/537)</td><td class="refs"><span class="chip">workflow/task_handlers/ticket_create_v2.py</span><span class="chip">ticket_create_v3.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
             <tr><td class="task">API retry task/node: <code>POST /instance/{id}/tasks/{task_id}/retry</code></td><td class="refs"><span class="chip">workflow/workflow_mixins/runner.py</span></td><td class="num"><span class="est-bar"><span style="--w:66.7%"></span></span><input type="number" class="est-input" value="2" data-default="2" step="0.5" min="0"></td></tr>
@@ -542,9 +599,10 @@
             <tr><td class="task">Auto-retry có giới hạn ở tầng workflow-runner cho lỗi unknown/server (khác retry HTTP đã có sẵn)</td><td class="refs"><span class="chip">workflow/workflow_mixins/runner.py</span></td><td class="num"><span class="est-bar"><span style="--w:50%"></span></span><input type="number" class="est-input" value="1.5" data-default="1.5" step="0.5" min="0"></td></tr>
             <tr><td class="task">Test giả lập lỗi + idempotency khi retry nhiều lần</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:50%"></span></span><input type="number" class="est-input" value="1.5" data-default="1.5" step="0.5" min="0"></td></tr>
           </tbody>
-          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f4">7</td></tr></tfoot>
+          <tfoot><tr><td colspan="3">Subtotal</td><td class="num" id="fsubtotal-f4">7</td></tr></tfoot>
         </table>
       </div>
+      <div class="add-task-row"><button type="button" class="add-task-btn" data-feature="f4">+ Thêm task</button></div>
       <div class="callout"><span class="callout-label">Ngoài phạm vi</span>Nút "Retry" hiển thị trên UI BPMN thuộc repo frontend riêng — bảng trên chỉ tính API backend mà FE sẽ gọi.</div>
     </article>
 
@@ -563,16 +621,17 @@
       </blockquote>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th><th class="actions"></th></tr></thead>
           <tbody>
             <tr><td class="task">Thiết kế channel/contract pub-sub nội bộ cho luồng test node (tách riêng khỏi contract với ws_service để không phá vỡ hợp đồng hiện có)</td><td class="refs"><span class="chip">consts/pubsub.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
             <tr><td class="task">Implement Redis subscribe listener chạy nền trong workflow-service (asyncio task, khởi động qua startup hook)</td><td class="refs"><span class="chip">events/fastapi_events/</span><span class="chip">connections/redis_pool_client.py</span></td><td class="num"><span class="est-bar"><span style="--w:66.7%"></span></span><input type="number" class="est-input" value="2" data-default="2" step="0.5" min="0"></td></tr>
             <tr><td class="task">Nối luồng node-test/execute-test để nhận &amp; trả kết quả qua subscribe nội bộ, bỏ phụ thuộc round-trip qua ws_service</td><td class="refs"><span class="chip">api/workflow/node_test.py</span><span class="chip">workflow/workflow_mixins/runner.py</span></td><td class="num"><span class="est-bar"><span style="--w:50%"></span></span><input type="number" class="est-input" value="1.5" data-default="1.5" step="0.5" min="0"></td></tr>
             <tr><td class="task">Test hồi quy hiển thị kết quả từng node khi chạy test workflow</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
           </tbody>
-          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f5">5.5</td></tr></tfoot>
+          <tfoot><tr><td colspan="3">Subtotal</td><td class="num" id="fsubtotal-f5">5.5</td></tr></tfoot>
         </table>
       </div>
+      <div class="add-task-row"><button type="button" class="add-task-btn" data-feature="f5">+ Thêm task</button></div>
       <div class="callout callout--info"><span class="callout-label">Hướng đã chốt</span>Pub/sub (publish + subscribe) triển khai toàn bộ trong <code>workflow-service</code> — service tự lắng nghe channel trạng thái node/task và xử lý trực tiếp cho luồng test, không còn phụ thuộc round-trip qua <code>ws_service</code> riêng.</div>
     </article>
 
@@ -591,16 +650,17 @@
       </blockquote>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th><th class="actions"></th></tr></thead>
           <tbody>
             <tr><td class="task">Redis lock quanh <code>active_snapshot()</code> để chặn double-activate (hiện có race check-then-act)</td><td class="refs"><span class="chip">api/config/snapshot_handler.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
             <tr><td class="task">Áp dụng lock tương tự cho <code>toggle_version_active()</code> (hiện chưa có guard nào)</td><td class="refs"><span class="chip">api/workflow/workflow_definition_handler.py</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
             <tr><td class="task">Cooldown/rate-limit cho hành động rollback theo user/tenant (Redis key + TTL)</td><td class="refs"><span class="chip">core/idempotency/workflow_idempotency_guard.py</span> <span style="color:var(--ink-soft)">(pattern)</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
             <tr><td class="task">Test concurrent activate/rollback</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
           </tbody>
-          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f6">4</td></tr></tfoot>
+          <tfoot><tr><td colspan="3">Subtotal</td><td class="num" id="fsubtotal-f6">4</td></tr></tfoot>
         </table>
       </div>
+      <div class="add-task-row"><button type="button" class="add-task-btn" data-feature="f6">+ Thêm task</button></div>
     </article>
 
     <article class="feature" id="f7">
@@ -618,15 +678,16 @@
       </blockquote>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th><th class="actions"></th></tr></thead>
           <tbody>
             <tr><td class="task">Convert <code>None</code> → chuỗi <code>"None"</code> thay vì raise <code>ValueError</code> khi validate</td><td class="refs"><span class="chip">schemas/config_schemas.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
             <tr><td class="task">Điều chỉnh guard <code>None</code> khi update record cho khớp hành vi mới</td><td class="refs"><span class="chip">api/config/crud_handler.py</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
             <tr><td class="task">Test import add/update với giá trị null</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
           </tbody>
-          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f7">1.5</td></tr></tfoot>
+          <tfoot><tr><td colspan="3">Subtotal</td><td class="num" id="fsubtotal-f7">1.5</td></tr></tfoot>
         </table>
       </div>
+      <div class="add-task-row"><button type="button" class="add-task-btn" data-feature="f7">+ Thêm task</button></div>
     </article>
 
     <article class="feature" id="f8">
@@ -644,7 +705,7 @@
       </blockquote>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th></tr></thead>
+          <thead><tr><th>Task</th><th>Liên quan</th><th class="num">MD</th><th class="actions"></th></tr></thead>
           <tbody>
             <tr><td class="task">Parallel hoá fetch toàn bộ config type (đang sequential), bỏ hardcoded limit 10.000</td><td class="refs"><span class="chip">snapshot_handler.py::_fetch_all_current_data</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
             <tr><td class="task">Bulk <code>insert_many</code> khi rollback thay vì insert từng record trong loop</td><td class="refs"><span class="chip">snapshot_handler.py::rollback_to_snapshot</span></td><td class="num"><span class="est-bar"><span style="--w:50%"></span></span><input type="number" class="est-input" value="1.5" data-default="1.5" step="0.5" min="0"></td></tr>
@@ -653,9 +714,10 @@
             <tr><td class="task">Fix bug search version bằng regex trên field kiểu Integer (không match)</td><td class="refs"><span class="chip">snapshot_handler.py::list_snapshots</span></td><td class="num"><span class="est-bar"><span style="--w:16.7%"></span></span><input type="number" class="est-input" value="0.5" data-default="0.5" step="0.5" min="0"></td></tr>
             <tr><td class="task">Benchmark trước/sau tối ưu</td><td class="refs"><span class="chip">tests/</span></td><td class="num"><span class="est-bar"><span style="--w:33.3%"></span></span><input type="number" class="est-input" value="1" data-default="1" step="0.5" min="0"></td></tr>
           </tbody>
-          <tfoot><tr><td colspan="2">Subtotal</td><td class="num" id="fsubtotal-f8">5.5</td></tr></tfoot>
+          <tfoot><tr><td colspan="3">Subtotal</td><td class="num" id="fsubtotal-f8">5.5</td></tr></tfoot>
         </table>
       </div>
+      <div class="add-task-row"><button type="button" class="add-task-btn" data-feature="f8">+ Thêm task</button></div>
     </article>
 
   </main>
@@ -688,7 +750,8 @@
   var FEATURES = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'];
   var ROW_BAR_MAX = 3;
   var FEATURE_BAR_MAX = 8;
-  var STORAGE_KEY = 'wf-task-breakdown-v1';
+  var STORAGE_KEY = 'wf-task-breakdown-v2';
+  var INITIAL_STATE = null;
 
   function fmt(n) {
     n = Math.round(n * 10) / 10;
@@ -698,6 +761,137 @@
   function pct(v, max) {
     var p = (v / max) * 100;
     return Math.max(0, Math.min(100, p)).toFixed(1) + '%';
+  }
+
+  // --- one-time migration: turn the static rows shipped in the HTML into
+  // editable rows (contenteditable task/refs + a delete button), so the
+  // very first render and every rebuilt-from-storage render share one shape.
+  function migrate() {
+    FEATURES.forEach(function (id) {
+      var article = document.getElementById(id);
+      if (!article) return;
+      article.querySelectorAll('tbody tr').forEach(enhanceRow);
+    });
+  }
+
+  function enhanceRow(tr) {
+    if (tr.dataset.enhanced === '1') return;
+    tr.dataset.enhanced = '1';
+
+    var taskTd = tr.querySelector('td.task');
+    if (taskTd && !taskTd.querySelector('.cell-edit')) {
+      var taskDiv = document.createElement('div');
+      taskDiv.className = 'cell-edit';
+      taskDiv.contentEditable = 'true';
+      taskDiv.setAttribute('data-placeholder', 'Nhập tên task…');
+      taskDiv.innerHTML = taskTd.innerHTML;
+      taskTd.innerHTML = '';
+      taskTd.appendChild(taskDiv);
+    }
+
+    var refsTd = tr.querySelector('td.refs');
+    if (refsTd && !refsTd.querySelector('.cell-edit')) {
+      var text = Array.prototype.map.call(refsTd.children, function (el) { return el.textContent.trim(); })
+        .filter(Boolean).join(', ');
+      if (!text) text = refsTd.textContent.trim();
+      var refsDiv = document.createElement('div');
+      refsDiv.className = 'cell-edit refs-edit';
+      refsDiv.contentEditable = 'true';
+      refsDiv.setAttribute('data-placeholder', 'File/module liên quan…');
+      refsDiv.textContent = text;
+      refsTd.innerHTML = '';
+      refsTd.appendChild(refsDiv);
+    }
+
+    if (!tr.querySelector('td.row-actions')) {
+      var actionTd = document.createElement('td');
+      actionTd.className = 'row-actions';
+      actionTd.innerHTML = '<button type="button" class="del-row-btn" title="Xóa task" aria-label="Xóa task">✕</button>';
+      tr.appendChild(actionTd);
+    }
+  }
+
+  // Builds one fully-formed <tr> (task/refs/MD/delete) from a plain row object.
+  function buildRowEl(row) {
+    row = row || {};
+    var tr = document.createElement('tr');
+    tr.dataset.enhanced = '1';
+
+    var taskTd = document.createElement('td');
+    taskTd.className = 'task';
+    var taskDiv = document.createElement('div');
+    taskDiv.className = 'cell-edit';
+    taskDiv.contentEditable = 'true';
+    taskDiv.setAttribute('data-placeholder', 'Nhập tên task…');
+    taskDiv.innerHTML = row.task || '';
+    taskTd.appendChild(taskDiv);
+
+    var refsTd = document.createElement('td');
+    refsTd.className = 'refs';
+    var refsDiv = document.createElement('div');
+    refsDiv.className = 'cell-edit refs-edit';
+    refsDiv.contentEditable = 'true';
+    refsDiv.setAttribute('data-placeholder', 'File/module liên quan…');
+    refsDiv.textContent = row.refs || '';
+    refsTd.appendChild(refsDiv);
+
+    var numTd = document.createElement('td');
+    numTd.className = 'num';
+    var mdVal = parseFloat(row.md);
+    if (isNaN(mdVal) || mdVal < 0) mdVal = 0;
+    numTd.innerHTML = '<span class="est-bar"><span style="--w:' + pct(mdVal, ROW_BAR_MAX) + '"></span></span>' +
+      '<input type="number" class="est-input" step="0.5" min="0">';
+    numTd.querySelector('.est-input').value = mdVal;
+
+    var actionTd = document.createElement('td');
+    actionTd.className = 'row-actions';
+    actionTd.innerHTML = '<button type="button" class="del-row-btn" title="Xóa task" aria-label="Xóa task">✕</button>';
+
+    tr.appendChild(taskTd);
+    tr.appendChild(refsTd);
+    tr.appendChild(numTd);
+    tr.appendChild(actionTd);
+    return tr;
+  }
+
+  function serializeFeature(id) {
+    var article = document.getElementById(id);
+    var rows = [];
+    if (!article) return rows;
+    article.querySelectorAll('tbody tr').forEach(function (tr) {
+      var taskDiv = tr.querySelector('td.task .cell-edit');
+      var refsDiv = tr.querySelector('td.refs .cell-edit');
+      var input = tr.querySelector('.est-input');
+      var v = input ? parseFloat(input.value) : 0;
+      if (isNaN(v) || v < 0) v = 0;
+      rows.push({
+        task: taskDiv ? taskDiv.innerHTML.trim() : '',
+        refs: refsDiv ? refsDiv.textContent.trim() : '',
+        md: v
+      });
+    });
+    return rows;
+  }
+
+  function serializeAll() {
+    var state = {};
+    FEATURES.forEach(function (id) { state[id] = serializeFeature(id); });
+    return state;
+  }
+
+  function countChanges(current, initial) {
+    var total = 0;
+    FEATURES.forEach(function (id) {
+      var cur = current[id] || [];
+      var init = initial[id] || [];
+      var max = Math.max(cur.length, init.length);
+      for (var i = 0; i < max; i++) {
+        var c = cur[i], o = init[i];
+        if (!c || !o) { total++; continue; }
+        if (c.task !== o.task || c.refs !== o.refs || Math.abs(c.md - o.md) > 0.001) total++;
+      }
+    });
+    return total;
   }
 
   function recalcFeature(id) {
@@ -729,17 +923,6 @@
     return sum;
   }
 
-  function countChanged() {
-    var n = 0;
-    document.querySelectorAll('.est-input').forEach(function (inp) {
-      var v = parseFloat(inp.value);
-      var d = parseFloat(inp.dataset.default);
-      if (isNaN(v)) v = 0;
-      if (Math.abs(v - d) > 0.001) n++;
-    });
-    return n;
-  }
-
   function recalcAll() {
     var total = 0;
     FEATURES.forEach(function (id) { total += recalcFeature(id); });
@@ -754,49 +937,99 @@
     var tgTotal = document.getElementById('tgTotalValue');
     if (tgTotal) tgTotal.textContent = fmt(total) + ' MD';
 
-    var changed = countChanged();
+    var taskCountEl = document.getElementById('statTaskCount');
+    if (taskCountEl) taskCountEl.textContent = String(document.querySelectorAll('.est-input').length);
+
+    var current = serializeAll();
+    var changed = INITIAL_STATE ? countChanges(current, INITIAL_STATE) : 0;
     var changedNum = document.getElementById('statChangedNum');
     if (changedNum) changedNum.textContent = String(changed);
     var changedCard = document.getElementById('statChangedCard');
     if (changedCard) changedCard.classList.toggle('is-active', changed > 0);
 
-    persist();
+    persist(current);
   }
 
-  function persist() {
+  function persist(state) {
     try {
-      var values = Array.prototype.map.call(document.querySelectorAll('.est-input'), function (inp) { return inp.value; });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state || serializeAll()));
     } catch (e) { /* localStorage unavailable, skip persistence */ }
   }
 
-  function restore() {
-    try {
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      var values = JSON.parse(raw);
-      var inputs = document.querySelectorAll('.est-input');
-      if (!Array.isArray(values) || values.length !== inputs.length) return;
-      inputs.forEach(function (inp, i) { inp.value = values[i]; });
-    } catch (e) { /* ignore malformed storage */ }
+  function restoreFromStorage() {
+    var raw;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return; }
+    if (!raw) return;
+    var data;
+    try { data = JSON.parse(raw); } catch (e) { return; }
+    if (!data || typeof data !== 'object') return;
+    FEATURES.forEach(function (id) {
+      if (!Array.isArray(data[id])) return;
+      var article = document.getElementById(id);
+      if (!article) return;
+      var tbody = article.querySelector('tbody');
+      tbody.innerHTML = '';
+      data[id].forEach(function (row) { tbody.appendChild(buildRowEl(row)); });
+    });
   }
 
   function resetDefaults() {
-    document.querySelectorAll('.est-input').forEach(function (inp) {
-      inp.value = inp.dataset.default;
+    FEATURES.forEach(function (id) {
+      var article = document.getElementById(id);
+      if (!article) return;
+      var tbody = article.querySelector('tbody');
+      tbody.innerHTML = '';
+      (INITIAL_STATE[id] || []).forEach(function (row) { tbody.appendChild(buildRowEl(row)); });
     });
     try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
     recalcAll();
   }
 
+  function addRow(featureId) {
+    var article = document.getElementById(featureId);
+    if (!article) return;
+    var tbody = article.querySelector('tbody');
+    var tr = buildRowEl({ task: '', refs: '', md: 0.5 });
+    tbody.appendChild(tr);
+    recalcAll();
+    var taskDiv = tr.querySelector('td.task .cell-edit');
+    if (taskDiv) taskDiv.focus();
+  }
+
   document.addEventListener('input', function (e) {
-    if (e.target && e.target.classList && e.target.classList.contains('est-input')) recalcAll();
+    var t = e.target;
+    if (!t || !t.classList) return;
+    if (t.classList.contains('est-input') || t.classList.contains('cell-edit')) recalcAll();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('cell-edit')) {
+      e.preventDefault();
+      e.target.blur();
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var delBtn = e.target.closest ? e.target.closest('.del-row-btn') : null;
+    if (delBtn) {
+      var tr = delBtn.closest('tr');
+      if (tr) tr.remove();
+      recalcAll();
+      return;
+    }
+    var addBtn = e.target.closest ? e.target.closest('.add-task-btn') : null;
+    if (addBtn) {
+      addRow(addBtn.dataset.feature);
+      return;
+    }
   });
 
   var resetBtn = document.getElementById('resetEstimates');
   if (resetBtn) resetBtn.addEventListener('click', resetDefaults);
 
-  restore();
+  migrate();
+  INITIAL_STATE = serializeAll();
+  restoreFromStorage();
   recalcAll();
 
   var sticky = document.getElementById('stickyTotal');
